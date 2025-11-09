@@ -35,6 +35,7 @@ class _FashionStoreScreenState extends State<FashionStoreScreen> {
   final _categoryController = TextEditingController();
   final _priceController = TextEditingController();
   final _sizeController = TextEditingController();
+  final _searchController = TextEditingController();
 
   late Stream<List<FashionItem>> _itemsStream;
 
@@ -42,6 +43,15 @@ class _FashionStoreScreenState extends State<FashionStoreScreen> {
   void initState() {
     super.initState();
     _itemsStream = DatabaseHelper().getAllItems();
+
+    // Add listener for search
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    setState(() {
+      _itemsStream = DatabaseHelper().searchItems(_searchController.text.trim());
+    });
   }
 
   void _clearFields() {
@@ -162,6 +172,20 @@ class _FashionStoreScreenState extends State<FashionStoreScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            // 🔍 Search Bar
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                labelText: "Search by Name or Category",
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 15),
+
+            // Add Item Fields
             TextField(
                 controller: _nameController,
                 decoration: const InputDecoration(labelText: "Product Name")),
@@ -182,6 +206,8 @@ class _FashionStoreScreenState extends State<FashionStoreScreen> {
               child: const Text("Add Item"),
             ),
             const SizedBox(height: 10),
+
+            // List of Items
             Expanded(
               child: StreamBuilder<List<FashionItem>>(
                 stream: _itemsStream,
@@ -198,8 +224,10 @@ class _FashionStoreScreenState extends State<FashionStoreScreen> {
                     return const Center(child: Text("No fashion items found"));
                   }
 
-                  double avgPrice = items.fold(0.0,
-                          (double sum, FashionItem item) => sum + item.price) /
+                  double avgPrice = items.fold(
+                          0.0,
+                          (double sum, FashionItem item) =>
+                              sum + item.price) /
                       items.length;
 
                   return Column(
